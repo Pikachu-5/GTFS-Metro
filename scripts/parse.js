@@ -1,63 +1,262 @@
 // Import the necessary libraries
-import { parse } from 'csv-parse'; // The parser
-import fs from 'fs';             // Node.js file system module
-import path from 'path';         // Node.js path module
+import { parse } from 'csv-parse';
+import fs from 'fs';
+import path from 'path';
+import sqlite3 from 'sqlite3'; // <-- NEW: Import the sqlite library
 
 // --- Configuration ---
-
-// Get the path to the GTFS data directory
-// process.cwd() is your current working directory (the 'scripts' folder)
 const gtfsDir = path.join(process.cwd(), 'gtfs-data');
+const dbFilePath = path.join(process.cwd(), 'gtfs.db'); // <-- NEW: Path for our database
 
-// File we want to read
-const filename = 'stops.txt';
-const filePath = path.join(gtfsDir, filename);
+// A list of the files we want to import and their table definitions
+const filesToImport = [
+  {
+    filename: 'agency.txt',
+    // This SQL command will create the 'agency' table
+    create_sql: `
+      CREATE TABLE IF NOT EXISTS agency (
+        agency_id TEXT,
+        agency_name TEXT,
+        agency_url TEXT,
+        agency_timezone TEXT,
+        agency_lang TEXT,
+        agency_phone TEXT,
+        agency_fare_url TEXT,
+        agency_email TEXT
+      );
+    `
+  },
+  {
+    filename: 'stops.txt',
+    // This SQL command creates the 'stops' table
+    create_sql: `
+      CREATE TABLE IF NOT EXISTS stops (
+        stop_id TEXT PRIMARY KEY,
+        stop_name TEXT,
+        stop_lat REAL,
+        stop_lon REAL,
+        zone_id TEXT,
+        location_type INTEGER,
+        parent_station TEXT
+      );
+    `
+  },
+  {
+    filename: 'routes.txt',
+    create_sql: `
+      CREATE TABLE IF NOT EXISTS routes (
+        route_id TEXT PRIMARY KEY,
+        agency_id TEXT,
+        route_short_name TEXT,
+        route_long_name TEXT,
+        route_type INTEGER,
+        route_color TEXT,
+        route_text_color TEXT
+      );
+    `
+  },
+  {
+    filename: 'calendar.txt',
+    create_sql: `
+      CREATE TABLE IF NOT EXISTS calendar (
+        service_id TEXT PRIMARY KEY,
+        monday INTEGER,
+        tuesday INTEGER,
+        wednesday INTEGER,
+        thursday INTEGER,
+        friday INTEGER,
+        saturday INTEGER,
+        sunday INTEGER,
+        start_date TEXT,
+        end_date TEXT
+      );
+    `
+  },
+  {
+    filename: 'trips.txt',
+    create_sql: `
+      CREATE TABLE IF NOT EXISTS trips (
+        trip_id TEXT PRIMARY KEY,
+        route_id TEXT,
+        service_id TEXT,
+        trip_headsign TEXT,
+        direction_id INTEGER,
+        shape_id TEXT
+      );
+    `
+  },
+  {
+    filename: 'stop_times.txt',
+    create_sql: `
+      CREATE TABLE IF NOT EXISTS stop_times (
+        trip_id TEXT,
+        arrival_time TEXT,
+        departure_time TEXT,
+        stop_id TEXT,
+        stop_sequence INTEGER,
+        pickup_type INTEGER,
+        drop_off_type INTEGER
+      );
+    `
+  },
+  {
+    filename: 'shapes.txt',
+    create_sql: `
+      CREATE TABLE IF NOT EXISTS shapes (
+        shape_id TEXT,
+        shape_pt_lat REAL,
+        shape_pt_lon REAL,
+        shape_pt_sequence INTEGER
+      );
+    `
+  },
+  // Add any other files you have, like 'fare_attributes.txt', 'fare_rules.txt', etc.
+];
 
-// An array to hold all our stop objects
-const stops = [];
+// --- Database Setup ---
 
-// --- The Parser ---
+// Delete the old database file if it exists, so we start fresh
+if (fs.existsSync(dbFilePath)) {
+  fs.unlinkSync(dbFilePath);
+  console.log(`Deleted old database file: ${dbFilePath}`);
+}
 
-// Create a parser instance
-const parser = parse({
-  columns: true, // Treat the first row as headers (e.g., stop_id, stop_name)
-  trim: true,    // Trim whitespace from values
-});
-
-// --- Event Listeners ---
-
-// This event fires for each row of data (each stop)
-parser.on('readable', () => {
-  let record;
-  while ((record = parser.read()) !== null) {
-    // 'record' is now a nice JSON object, e.g.:
-    // { stop_id: 'JBS', stop_name: 'JBS Parade Ground', stop_lat: '17.448', ... }
-    stops.push(record);
+// Initialize the database
+// This creates a new 'gtfs.db' file
+const db = new sqlite3.Database(dbFilePath, (err) => {
+  if (err) {
+    return console.error('Error opening database:', err.message);
   }
+  console.log(`Connected to new SQLite database: ${dbFilePath}`);
 });
 
-// This event fires when the file is done being read
-parser.on('end', () => {
-  console.log(`Successfully parsed ${filename}!`);
-  console.log(`Found ${stops.length} total stops.`);
+// This function processes a single GTFS file
+async function processFile(fileInfo) {
+  return new Promise((resolve, reject) => {
+    const filePath = path.join(gtfsDir, fileInfo.filename);
+    console.log(`--- Processing ${fileInfo.filename} ---`);
+    
+    // 1. Create the table
+    db.run(fileInfo.create_sql, (err) => {
+      if (err) {
+        return reject(`Error creating table for ${fileInfo.filename}: ${err.message}`);
+      }
+    });
+
+    // 2. Prepare for bulk data import
+    const parser = parse({
+      columns: true,
+      trim: true,
+    });
+
+    let headers = null;
+    let placeholders = '';
+    let insertSql = '';
+    let rowCount = 0;
+
+    // Begin a database "transaction"
+    // This is a high-speed way to insert many rows
+    db.run('BEGIN TRANSACTION');
+
+    parser.on('readable', () => {
+      let record;
+      while ((record = parser.read()) !== null) {
+        if (!headers) {
+          // On the first row, prepare the SQL statement
+          headers = Object.keys(record);
+          placeholders = headers.map(() => '?').join(', ');
+          insertSql = `INSERT INTO ${fileInfo.filename.replace('.txt', '')} (${headers.join(', ')}) VALUES (${placeholders})`;
+        }
+        
+        // Run the INSERT command for this row
+        // We use '?' placeholders to prevent SQL injection
+        db.run(insertSql, Object.values(record), (err) => {
+          if (err) {
+            console.warn(`Error inserting row into ${fileInfo.filename}: ${err.message}`);
+          }
+        });
+        rowCount++;
+      }
+    });
+
+    parser.on('end', () => {
+      // "Commit" the transaction to save all the data at once
+      db.run('COMMIT', (err) => {
+        if (err) {
+          return reject(`Error committing transaction for ${fileInfo.filename}: ${err.message}`);
+        }
+        console.log(`Successfully imported ${rowCount} rows into ${fileInfo.filename.replace('.txt', '')}.`);
+        resolve(); // This file is done
+      });
+    });
+
+    parser.on('error', (err) => {
+      db.run('ROLLBACK'); // Roll back changes if there's an error
+      reject(`Error parsing ${fileInfo.filename}: ${err.message}`);
+    });
+
+    // Start the process
+    fs.createReadStream(filePath).pipe(parser);
+  });
+}
+
+// --- Main Execution ---
+async function runImport() {
+  console.log('Starting GTFS data import into SQLite...');
   
-  // Let's look at the first 5 stops to check our work
-  console.log('--- First 5 Stops ---');
-  console.log(stops.slice(0, 5));
-  
-  // Next, we would save this data to a new JSON file
-  // For now, we're just logging it.
-});
+  // db.serialize() ensures each function runs in order, one after another
+  db.serialize(async () => {
+    try {
+      // Loop through each file and process it one by one
+      for (const fileInfo of filesToImport) {
+        // We check if the file exists before trying to parse it
+        const filePath = path.join(gtfsDir, fileInfo.filename);
+        if (fs.existsSync(filePath)) {
+          await processFile(fileInfo); // Wait for the file to be fully processed
+        } else {
+          console.warn(`Skipping ${fileInfo.filename}: File not found.`);
+        }
+      }
+      
+      console.log('\n--- All files processed. ---');
+      console.log('Creating database indexes for faster queries...');
+      
+      // --- Create Indexes ---
+      // Indexes make our app's queries *much* faster.
+      const createIndexes = [
+        `CREATE INDEX IF NOT EXISTS idx_stop_times_trip_id ON stop_times(trip_id);`,
+        `CREATE INDEX IF NOT EXISTS idx_stop_times_stop_id ON stop_times(stop_id);`,
+        `CREATE INDEX IF NOT EXISTS idx_trips_route_id ON trips(route_id);`,
+        `CREATE INDEX IF NOT EXISTS idx_trips_shape_id ON trips(shape_id);`,
+        `CREATE INDEX IF NOT EXISTS idx_shapes_shape_id ON shapes(shape_id);`
+      ];
 
-// This event fires if there's an error
-parser.on('error', (err) => {
-  console.error(`Error parsing ${filename}:`, err.message);
-});
+      for (const sql of createIndexes) {
+        await new Promise((resolve, reject) => {
+          db.run(sql, (err) => {
+            if (err) return reject(err);
+            resolve();
+          });
+        });
+      }
+      
+      console.log('Indexes created successfully.');
+      console.log('--- Database import complete! ---');
+      console.log(`Your new database file is ready at: ${dbFilePath}`);
 
-// --- Start the Process ---
+    } catch (error) {
+      console.error('\nAn error occurred during the import:', error);
+    } finally {
+      // Close the database connection
+      db.close((err) => {
+        if (err) {
+          return console.error('Error closing database:', err.message);
+        }
+        console.log('Database connection closed.');
+      });
+    }
+  });
+}
 
-console.log(`Reading from ${filePath}...`);
-
-// Create a read stream (the best way to read large files)
-// and "pipe" it into our parser.
-fs.createReadStream(filePath).pipe(parser);
+// Run the main import function
+runImport();
