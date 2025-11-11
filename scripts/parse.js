@@ -12,7 +12,6 @@ const dbFilePath = path.join(process.cwd(), 'gtfs.db'); // <-- NEW: Path for our
 const filesToImport = [
   {
     filename: 'agency.txt',
-    // This SQL command will create the 'agency' table
     create_sql: `
       CREATE TABLE IF NOT EXISTS agency (
         agency_id TEXT,
@@ -26,35 +25,7 @@ const filesToImport = [
       );
     `
   },
-  {
-    filename: 'stops.txt',
-    // This SQL command creates the 'stops' table
-    create_sql: `
-      CREATE TABLE IF NOT EXISTS stops (
-        stop_id TEXT PRIMARY KEY,
-        stop_name TEXT,
-        stop_lat REAL,
-        stop_lon REAL,
-        zone_id TEXT,
-        location_type INTEGER,
-        parent_station TEXT
-      );
-    `
-  },
-  {
-    filename: 'routes.txt',
-    create_sql: `
-      CREATE TABLE IF NOT EXISTS routes (
-        route_id TEXT PRIMARY KEY,
-        agency_id TEXT,
-        route_short_name TEXT,
-        route_long_name TEXT,
-        route_type INTEGER,
-        route_color TEXT,
-        route_text_color TEXT
-      );
-    `
-  },
+
   {
     filename: 'calendar.txt',
     create_sql: `
@@ -72,45 +43,110 @@ const filesToImport = [
       );
     `
   },
+
   {
-    filename: 'trips.txt',
+    filename: 'fare_attributes.txt',
     create_sql: `
-      CREATE TABLE IF NOT EXISTS trips (
-        trip_id TEXT PRIMARY KEY,
-        route_id TEXT,
-        service_id TEXT,
-        trip_headsign TEXT,
-        direction_id INTEGER,
-        shape_id TEXT
+      CREATE TABLE IF NOT EXISTS fare_attributes (
+        fare_id TEXT PRIMARY KEY,
+        price REAL,
+        currency_type TEXT,
+        payment_method INTEGER,
+        transfers INTEGER,
+        agency_id TEXT
       );
     `
   },
+
+  {
+    filename: 'fare_rules.txt',
+    create_sql: `
+      CREATE TABLE IF NOT EXISTS fare_rules (
+        origin_id TEXT,
+        destination_id TEXT,
+        fare_id TEXT
+        /* FIX: Removed a trailing comma from the line above */
+      );
+    `
+  },
+
+  {
+    filename: 'routes.txt',
+    create_sql: `
+      CREATE TABLE IF NOT EXISTS routes (
+        route_id TEXT PRIMARY KEY,
+        agency_id TEXT,
+        route_short_name TEXT,
+        route_long_name TEXT,
+        route_type INTEGER,
+        route_color TEXT,
+        route_text_color TEXT, 
+        /* FIX: Added a missing comma on the line above */
+        route_sort_order INTEGER
+      );
+    `
+  },
+
+  {
+  filename: 'shapes.txt',
+  create_sql: `
+    CREATE TABLE IF NOT EXISTS shapes (
+      shape_id TEXT,
+      shape_pt_lat REAL,
+      shape_pt_lon REAL,
+      shape_pt_sequence INTEGER,
+      shape_dist_traveled REAL  
+    );
+  `
+  },
+
   {
     filename: 'stop_times.txt',
     create_sql: `
       CREATE TABLE IF NOT EXISTS stop_times (
         trip_id TEXT,
+        stop_sequence INTEGER,
+        stop_id TEXT,
         arrival_time TEXT,
         departure_time TEXT,
-        stop_id TEXT,
-        stop_sequence INTEGER,
-        pickup_type INTEGER,
-        drop_off_type INTEGER
+        timepoint TEXT,
+        shape_dist_traveled REAL
       );
     `
   },
+  
   {
-    filename: 'shapes.txt',
+    filename: 'stops.txt',
     create_sql: `
-      CREATE TABLE IF NOT EXISTS shapes (
-        shape_id TEXT,
-        shape_pt_lat REAL,
-        shape_pt_lon REAL,
-        shape_pt_sequence INTEGER
+      CREATE TABLE IF NOT EXISTS stops (
+        stop_id TEXT PRIMARY KEY,
+        stop_name TEXT,
+        stop_lat REAL,
+        stop_lon REAL,
+        zone_id TEXT,
+        location_type INTEGER,
+        parent_station TEXT,
+        /* FIX: Added a missing comma on the line above */
+        platform_code INTEGER
       );
     `
   },
-  // Add any other files you have, like 'fare_attributes.txt', 'fare_rules.txt', etc.
+
+  {
+    filename: 'trips.txt',
+    create_sql: `
+      CREATE TABLE IF NOT EXISTS trips (
+        service_id TEXT,
+        route_id TEXT,
+        trip_id TEXT PRIMARY KEY,
+        direction_id INTEGER,
+        trip_headsign TEXT,
+        block_id TEXT,
+        shape_id TEXT
+      );
+    `
+  },
+  
 ];
 
 // --- Database Setup ---
