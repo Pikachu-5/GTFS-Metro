@@ -1,4 +1,4 @@
-import { featureCollection, rows } from './network.js';
+import { rows } from './network.js';
 
 export const SECONDS_PER_DAY = 86400;
 const weekdays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -51,66 +51,6 @@ export function getLiveClock(now, network) {
     if (hasLateTrains) return { date: previousDate, seconds: seconds + SECONDS_PER_DAY };
   }
   return { date, seconds };
-}
-
-function positionOnShape(points, distance) {
-  let low = 0;
-  let high = points.length - 1;
-  while (high - low > 1) {
-    const middle = Math.floor((low + high) / 2);
-    if (points[middle].distance <= distance) low = middle;
-    else high = middle;
-  }
-  const from = points[low];
-  const to = points[high];
-  const span = to.distance - from.distance;
-  const progress = span > 0 ? Math.max(0, Math.min(1, (distance - from.distance) / span)) : 0;
-  const [lon, lat] = from.coordinates;
-  const dx = to.coordinates[0] - lon;
-  const dy = to.coordinates[1] - lat;
-  const bearing = Math.atan2(dx * Math.cos(lat * Math.PI / 180), dy) * 180 / Math.PI;
-  return {
-    coordinates: [lon + dx * progress, lat + dy * progress],
-    bearing,
-  };
-}
-
-export function getTrainPositions(network, { date, seconds }) {
-  if (date < network.firstDate || date > network.lastDate) return featureCollection([]);
-  const weekday = weekdays[dateAtMidnight(date).getUTCDay()];
-  const time = gtfsTime(seconds);
-  const active = rows(network.db, `
-    SELECT trip.trip_id, trip.route_id, trip.shape_id, trip.trip_headsign,
-           first.departure_time, first.shape_dist_traveled,
-           next.arrival_time, next.shape_dist_traveled, platform.parent_station
-    FROM trips AS trip
-    JOIN calendar AS service ON trip.service_id = service.service_id
-    JOIN stop_times AS first ON trip.trip_id = first.trip_id
-    JOIN stop_times AS next
-      ON trip.trip_id = next.trip_id AND next.stop_sequence = first.stop_sequence + 1
-    JOIN stops AS platform ON next.stop_id = platform.stop_id
-    WHERE service.${weekday} = 1 AND ? BETWEEN service.start_date AND service.end_date
-      AND first.arrival_time <= ? AND ? < next.arrival_time
-  `, [date, time, time]);
-
-  const features = [];
-  for (const [id, routeId, shapeId, destination, departure, fromDistance,
-    arrival, toDistance, nextStationId] of active) {
-    const points = network.shapes.get(shapeId);
-    if (!points || points.length < 2) continue;
-    const fromTime = secondsFromTime(departure);
-    const arrivalTime = secondsFromTime(arrival);
-    const duration = arrivalTime - fromTime;
-    const progress = duration > 0 ? Math.max(0, (seconds - fromTime) / duration) : 0;
-    const distance = fromDistance + progress * (toDistance - fromDistance);
-    const { coordinates, bearing } = positionOnShape(points, distance);
-    features.push({
-      type: 'Feature',
-      geometry: { type: 'Point', coordinates },
-      properties: { id, routeId, destination, nextStationId, arrivalTime, bearing },
-    });
-  }
-  return featureCollection(features);
 }
 
 function departuresOnDay(network, stationId, date, seconds) {

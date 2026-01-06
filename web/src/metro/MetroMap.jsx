@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import { addMetroLayers, mapLayers, updateMetroFocus, updateTrains } from './layers.js';
+import { addMetroLayers, mapLayers, updateMetroFocus } from './layers.js';
 
 const mapboxToken = import.meta.env.VITE_MAPBOX_API_KEY?.trim();
-const hitLayers = [mapLayers.trains, mapLayers.station, mapLayers.interchange,
+const hitLayers = [mapLayers.station, mapLayers.interchange,
   mapLayers.majorLabels, mapLayers.localLabels];
 
 function fitNetwork(map, stations) {
@@ -14,14 +14,14 @@ function fitNetwork(map, stations) {
   map.fitBounds(bounds, {
     padding: compact
       ? { top: 38, bottom: 60, left: 36, right: 36 }
-      : { top: 85, bottom: 95, left: 100, right: 100 },
+      : { top: 60, bottom: 85, left: 70, right: 70 },
     maxZoom: 12.65,
     duration: 0,
     retainPadding: false,
   });
 }
 
-export default function MetroMap({ network, trains, routeId, selection, target, onSelect, dataError }) {
+export default function MetroMap({ network, routeId, stationId, target, onSelect, dataError }) {
   const container = useRef(null);
   const [map, setMap] = useState(null);
   const [error, setError] = useState('');
@@ -32,7 +32,7 @@ export default function MetroMap({ network, trains, routeId, selection, target, 
     try {
       instance = new mapboxgl.Map({
         container: container.current, accessToken: mapboxToken,
-        style: 'mapbox://styles/mapbox/dark-v11',
+        style: 'mapbox://styles/mapbox/light-v11',
         center: [78.467, 17.422], zoom: 11.3,
         pitchWithRotate: false,
         customAttribution: 'Contains data provided by Hyderabad Metro Rail Ltd.',
@@ -62,7 +62,7 @@ export default function MetroMap({ network, trains, routeId, selection, target, 
         });
         instance.on('click', (event) => {
           const [feature] = instance.queryRenderedFeatures(event.point, { layers: hitLayers });
-          if (feature) onSelect(feature.layer.id === mapLayers.trains ? 'train' : 'station', feature.properties.id);
+          if (feature) onSelect(feature.properties.id);
         });
         setMap(instance);
       } catch (error) {
@@ -77,19 +77,15 @@ export default function MetroMap({ network, trains, routeId, selection, target, 
   }, [network, onSelect]);
 
   useEffect(() => {
-    if (map) updateTrains(map, trains);
-  }, [map, trains]);
-
-  useEffect(() => {
-    if (map) updateMetroFocus(map, routeId, selection);
-  }, [map, routeId, selection]);
+    if (map) updateMetroFocus(map, routeId, stationId);
+  }, [map, routeId, stationId]);
 
   useEffect(() => {
     if (!map || !target) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     map.easeTo({
-      center: target.coordinates,
-      zoom: Math.max(map.getZoom(), target.kind === 'station' ? 13.15 : 12.65),
+      center: target,
+      zoom: Math.max(map.getZoom(), 13.15),
       duration: reducedMotion ? 0 : 500,
     });
   }, [map, target]);
@@ -108,7 +104,6 @@ export default function MetroMap({ network, trains, routeId, selection, target, 
           <div className="map-key" aria-label="Map legend">
             <span><i className="key-station" /> Station</span>
             <span><i className="key-station key-interchange" /> Interchange</span>
-            <span><i className="key-train" /> Train</span>
           </div>
         </>
       )}

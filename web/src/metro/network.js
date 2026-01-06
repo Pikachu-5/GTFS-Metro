@@ -18,19 +18,19 @@ export function loadNetwork(db) {
   const routesById = new Map(routes.map((route) => [route.id, route]));
   const shapes = new Map();
   const routeFeatures = [];
-  for (const [shapeId, longitude, latitude, distance] of rows(db, `
-    SELECT shape_id, shape_pt_lon, shape_pt_lat, shape_dist_traveled
+  for (const [shapeId, longitude, latitude] of rows(db, `
+    SELECT shape_id, shape_pt_lon, shape_pt_lat
     FROM shapes ORDER BY shape_id, shape_pt_sequence
   `)) {
     if (!shapes.has(shapeId)) shapes.set(shapeId, []);
-    shapes.get(shapeId).push({ coordinates: [longitude, latitude], distance });
+    shapes.get(shapeId).push([longitude, latitude]);
   }
   for (const [routeId, shapeId] of rows(db, 'SELECT DISTINCT route_id, shape_id FROM trips')) {
     const points = shapes.get(shapeId);
     if (!points || points.length < 2) continue;
     routeFeatures.push({
       type: 'Feature',
-      geometry: { type: 'LineString', coordinates: points.map(({ coordinates }) => coordinates) },
+      geometry: { type: 'LineString', coordinates: points },
       properties: { routeId, color: routesById.get(routeId).color },
     });
   }
@@ -80,8 +80,8 @@ export function loadNetwork(db) {
       major: station.interchange || station.terminals.length > 0,
     },
   }));
-  const [[firstDeparture, lastArrival]] = rows(db, `
-    SELECT MIN(departure_time), MAX(arrival_time) FROM stop_times
+  const [[lastArrival]] = rows(db, `
+    SELECT MAX(arrival_time) FROM stop_times
   `);
   const [[firstDate, lastDate]] = rows(db, `
     SELECT MIN(start_date), MAX(end_date) FROM calendar
@@ -98,7 +98,7 @@ export function loadNetwork(db) {
   `).map(([start, end, lastArrival, ...days]) => ({ start, end, lastArrival, days }));
 
   return {
-    db, routes, routesById, shapes, stations, stationsById, firstDeparture, lastArrival,
+    db, routes, routesById, stations, stationsById, lastArrival,
     firstDate, lastDate, lateServices,
     routeGeoJson: featureCollection(routeFeatures),
     stationGeoJson: featureCollection(stationFeatures),

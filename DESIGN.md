@@ -1,16 +1,16 @@
 ---
 version: alpha
 name: Hyderabad Metro
-description: A timetable-driven city map with the clarity of station signage.
+description: A station atlas with the clarity of a printed metro map.
 colors:
-  paper: "#F3F2EB"
-  panel: "#FAF9F4"
-  ink: "#192C2B"
-  muted: "#546461"
-  rule: "#D8DDD4"
-  accent: "#286752"
-  accent-pale: "#E4EDE4"
-  map-ink: "#15252C"
+  page: "#F3F4EE"
+  surface: "#FFFDF8"
+  ink: "#1D302D"
+  muted: "#52645E"
+  rule: "#DCE2D9"
+  accent: "#23634F"
+  selected: "#E6EEE5"
+  map: "#E8ECE7"
 typography:
   display:
     fontFamily: "Barlow Condensed, Arial Narrow, sans-serif"
@@ -22,7 +22,7 @@ rounded:
 components:
   line-button: {}
   network-list: {}
-  timeline: {}
+  station-time-picker: {}
   map-key: {}
 ---
 
@@ -30,11 +30,11 @@ components:
 
 ## Overview
 
-Use the visual language of metro signage. An off-white information rail frames a dark city map with the three colored corridors as its strongest features. The moving, directional train capsule is the main visual signature. The interface is for exploring the Hyderabad timetable in English with local times in IST.
+Treat the page like a station atlas. The three corridors carry the color on a pale basemap, with hollow station rings marking places to look up. Use English for the interface and IST for the timetable.
 
 ## Colors
 
-The application shell uses the paper, panel, ink, muted, rule, accent, and accent-pale colors from [index.css](web/src/index.css). The route colors come directly from `routes.route_color`, with a darker tint for line-code buttons to keep the lettering legible. Canvas symbols and map highlights are defined in [layers.js](web/src/metro/layers.js).
+The shell uses the CSS custom properties in [index.css](web/src/index.css) as its runtime palette. The route colors come directly from `routes.route_color`. The map uses the surface, ink, and accent colors in [layers.js](web/src/metro/layers.js) for station rings, labels, and selection.
 
 ## Typography
 
@@ -42,21 +42,21 @@ Use Barlow Condensed for the name of the network and detail headings. Use DM San
 
 ## Layout
 
-Keep the map and replay bar together. At desktop widths, place the line filters and scrolling station or train details in the left rail. At widths up to 690 px, put the filters above the map and the network browser below the replay bar.
+Put the line filters directly above the map. Keep the station directory beside the map on desktop and below it up to 680 px. Open departures in the same directory and put the time picker under the departure heading.
 
 ## Elevation & Depth
 
-Use thin rules and changes in surface tone to separate the header, map, and replay controls. The map legend and camera controls have opaque backgrounds so they remain readable over the basemap.
+Use thin rules and changes in surface tone to separate the header, map, and station directory. The map legend and camera controls have opaque backgrounds so they remain readable over the basemap.
 
 ## Shapes
 
-Use small radii for utility controls and 12 px for the map frame. Hollow circles mark stations, double rings mark interchanges, and colored capsules show train direction.
+Use small radii for utility controls and 12 px for the map frame. Hollow circles mark stations, and double rings mark interchanges.
 
 ## Components
 
-Line filters use names and codes as well as color. The station and train lists provide keyboard access to the same details available through the map. The replay uses a native range control and explicit buttons for play, pause, and current time. Honor reduced-motion preferences for camera moves.
+Line filters use names and codes as well as color. The station list provides keyboard access to the same details available through the map. The station detail uses a native time field for another departure time, with a button to return to the current time. Honor reduced-motion preferences for camera moves.
 
 ## Do's and Don'ts
 
 - Keep minor labels zoom-dependent so the corridor shapes are clear at network scale.
-- Describe train positions and arrival times as schedule estimates.
+- Label departure times as timetable data in IST.

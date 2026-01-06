@@ -1,23 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { openGtfsDatabase } from './metro/database.js';
-import { featureCollection, loadNetwork } from './metro/network.js';
-import { getStationDepartures, getTrainPositions } from './metro/schedule.js';
-import { useTimetable } from './metro/useTimetable.js';
+import { loadNetwork } from './metro/network.js';
+import { getLiveClock, getStationDepartures, secondsFromTime } from './metro/schedule.js';
 import MetroMap from './metro/MetroMap.jsx';
 import NetworkPanel, { LinePicker } from './metro/NetworkPanel.jsx';
-import Timetable from './metro/Timetable.jsx';
-
-const emptyTrains = featureCollection([]);
 
 export default function App() {
   const [network, setNetwork] = useState(null);
   const [error, setError] = useState('');
   const [routeId, setRouteId] = useState(null);
-  const [selection, setSelection] = useState(null);
+  const [stationId, setStationId] = useState(null);
   const [target, setTarget] = useState(null);
-  const timetable = useTimetable(network);
-  const { date, seconds } = timetable.clock;
-  const stationId = selection?.kind === 'station' ? selection.id : null;
+  const [now, setNow] = useState(() => new Date());
+  const [scheduleTime, setScheduleTime] = useState('');
+  const clock = scheduleTime
+    ? { ...getLiveClock(now, null), seconds: secondsFromTime(`${scheduleTime}:00`) }
+    : getLiveClock(now, network);
+  const { date, seconds } = clock;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -44,22 +43,29 @@ export default function App() {
     };
   }, []);
 
-  const trains = useMemo(() => network ? getTrainPositions(network, { date, seconds }) : emptyTrains,
-    [network, date, seconds]);
+  useEffect(() => {
+    if (!stationId || scheduleTime) return;
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, [stationId, scheduleTime]);
+
   const departures = useMemo(() => network && stationId
     ? getStationDepartures(network, stationId, { date, seconds }) : null,
     [network, stationId, date, seconds]);
-  const selectedTrain = selection?.kind === 'train'
-    ? trains.features.find(({ properties }) => properties.id === selection.id) : null;
-
-  const select = useCallback((kind, id, coordinates) => {
-    setSelection({ kind, id });
-    if (coordinates) setTarget({ kind, coordinates });
+  const select = useCallback((id, coordinates) => {
+    setStationId(id);
+    setNow(new Date());
+    if (coordinates) setTarget(coordinates);
   }, []);
 
   function changeRoute(id) {
     setRouteId(id);
-    setSelection(null);
+    setStationId(null);
+  }
+
+  function changeScheduleTime(value) {
+    setNow(new Date());
+    setScheduleTime(value);
   }
 
   return (
@@ -74,22 +80,17 @@ export default function App() {
           </div>
           <h1>Hyderabad Metro</h1>
         </div>
-        <div className="schedule-status">
-          <span aria-hidden="true" />
-          <div><strong>Schedule estimate</strong><small>Hyderabad time</small></div>
-        </div>
+        <span className="header-label">Timetable in IST</span>
       </header>
       <main className="workspace">
-        <LinePicker routes={network?.routes ?? []} routeId={routeId} onChange={changeRoute} />
-        <section className="map-workspace" aria-label="Hyderabad Metro map and replay">
-          <MetroMap network={network} trains={trains}
-            routeId={selectedTrain?.properties.routeId ?? routeId} selection={selection}
+        <section className="map-workspace" aria-label="Hyderabad Metro map">
+          <LinePicker routes={network?.routes ?? []} routeId={routeId} onChange={changeRoute} />
+          <MetroMap network={network} routeId={routeId} stationId={stationId}
             target={target} onSelect={select} dataError={error} />
-          <Timetable timetable={timetable} disabled={!network} />
         </section>
-        <NetworkPanel network={network} trains={trains} routeId={routeId}
-          selection={selection} selectedTrain={selectedTrain} departures={departures} serviceDate={date}
-          onSelect={select} onClose={() => setSelection(null)} />
+        <NetworkPanel network={network} routeId={routeId} stationId={stationId}
+          departures={departures} serviceDate={date} scheduleTime={scheduleTime}
+          onScheduleTime={changeScheduleTime} onSelect={select} onClose={() => setStationId(null)} />
       </main>
     </div>
   );
