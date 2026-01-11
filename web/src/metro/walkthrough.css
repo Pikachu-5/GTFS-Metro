@@ -1,0 +1,83 @@
+.header-actions { display: flex; align-items: center; gap: 12px; }
+.help-button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  color: var(--ink);
+  background: var(--surface);
+}
+.help-button:hover { background: var(--selected); }
+
+.tour-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+}
+.tour-dialog::backdrop { background: transparent; }
+.tour-dialog-centered { background: rgb(16 36 31 / 55%); }
+.tour-spotlight {
+  position: absolute;
+  border: 2px solid var(--surface);
+  border-radius: 10px;
+  box-shadow: 0 0 0 200vmax rgb(16 36 31 / 55%);
+  pointer-events: none;
+}
+.tour-card {
+  position: absolute;
+  width: min(318px, calc(100% - 20px));
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+  padding: 13px 15px 15px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.tour-dialog-centered .tour-card { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.tour-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tour-progress { color: var(--muted); font-size: 0.74rem; font-weight: 700; }
+.tour-skip {
+  min-height: 34px;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--accent);
+  background: transparent;
+  font-size: 0.79rem;
+  font-weight: 700;
+}
+.tour-skip:hover { text-decoration: underline; }
+.tour-card h2 { margin: 5px 0 6px; font-family: var(--display); font-size: 1.85rem; line-height: 1; }
+.tour-card p { font-size: 0.88rem; line-height: 1.45; }
+.tour-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
+.tour-actions button {
+  min-height: 42px;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 0.84rem;
+  font-weight: 750;
+}
+.tour-actions button:hover:not(:disabled) { background: var(--selected); }
+.tour-actions .tour-next { min-width: 75px; border-color: var(--accent); color: var(--surface); background: var(--accent); }
+.tour-actions .tour-next:hover { color: var(--surface); background: var(--ink); }
+
+@media (max-width: 480px) {
+  .header-actions { gap: 0; }
+  .header-actions .header-label { display: none; }
+}

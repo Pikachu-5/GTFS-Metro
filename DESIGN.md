@@ -24,6 +24,7 @@ components:
   network-list: {}
   station-time-picker: {}
   map-key: {}
+  walkthrough: {}
 ---
 
 # Hyderabad Metro Design System
@@ -55,6 +56,8 @@ Use small radii for utility controls and 12 px for the map frame. Hollow circles
 ## Components
 
 Line filters use names and codes as well as color. The station list provides keyboard access to the same details available through the map. The station detail uses a native time field for another departure time, with a button to return to the current time. Honor reduced-motion preferences for camera moves.
+
+The walkthrough spotlights the line filters, map, and station directory in order. Open it automatically after the map finishes loading and save its first display in browser storage. Use a native dialog to contain keyboard focus and return focus to Help on close. Help opens the walkthrough again from step one.
 
 ## Do's and Don'ts
 

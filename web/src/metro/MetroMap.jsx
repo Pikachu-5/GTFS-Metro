@@ -21,7 +21,7 @@ function fitNetwork(map, stations) {
   });
 }
 
-export default function MetroMap({ network, routeId, stationId, target, onSelect, dataError }) {
+export default function MetroMap({ network, routeId, stationId, target, onSelect, onReady, dataError }) {
   const container = useRef(null);
   const [map, setMap] = useState(null);
   const [error, setError] = useState('');
@@ -61,10 +61,15 @@ export default function MetroMap({ network, routeId, stationId, target, onSelect
           }).length ? 'pointer' : '';
         });
         instance.on('click', (event) => {
+          const { x, y } = event.point;
           const [feature] = instance.queryRenderedFeatures(event.point, { layers: hitLayers });
-          if (feature) onSelect(feature.properties.id);
+          const nearby = feature ?? instance.queryRenderedFeatures(
+            [[x - 6, y - 6], [x + 6, y + 6]], { layers: [mapLayers.station, mapLayers.interchange] },
+          )[0];
+          if (nearby) onSelect(nearby.properties.id);
         });
         setMap(instance);
+        instance.once('idle', onReady);
       } catch (error) {
         console.error('Metro map error:', error);
         setError('The metro layers could not load. Reload the page to try again.');
@@ -74,7 +79,7 @@ export default function MetroMap({ network, routeId, stationId, target, onSelect
       observer.disconnect();
       instance.remove();
     };
-  }, [network, onSelect]);
+  }, [network, onSelect, onReady]);
 
   useEffect(() => {
     if (map) updateMetroFocus(map, routeId, stationId);
@@ -92,14 +97,19 @@ export default function MetroMap({ network, routeId, stationId, target, onSelect
 
   const mapError = dataError || (mapboxToken ? error : 'Set VITE_MAPBOX_API_KEY in web/.env.local and restart Vite.');
   return (
-    <div className="map-stage">
+    <div className="map-stage" data-tour="map">
       <div ref={container} className="map-container" hidden={Boolean(mapError)} />
       {mapError && <p className="map-message" role="alert">{mapError}</p>}
       {!map && !mapError && <p className="map-message" role="status">Loading the metro map…</p>}
       {map && !mapError && (
         <>
-          <button className="map-reset" type="button" onClick={() => fitNetwork(map, network.stations)}>
-            Reset view
+          <button className="map-reset" type="button" aria-label="Reset view" title="Reset view"
+            onClick={() => fitNetwork(map, network.stations)}>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 4H4v5m11-5h5v5m0 6v5h-5m-11-5v5h5" />
+              <circle cx="12" cy="12" r="2" />
+            </svg>
           </button>
           <div className="map-key" aria-label="Map legend">
             <span><i className="key-station" /> Station</span>

@@ -11,7 +11,7 @@ function LineBadge({ route }) {
 
 export function LinePicker({ routes, routeId, onChange }) {
   return (
-    <div className="line-picker" role="group" aria-label="Filter by line">
+    <div className="line-picker" role="group" aria-label="Filter by line" data-tour="lines">
       <span className="line-picker-label" aria-hidden="true">Lines</span>
       <button type="button" className="line-button" aria-pressed={!routeId} onClick={() => onChange(null)}>
         All<span className="all-lines-label"> lines</span>
@@ -53,12 +53,12 @@ function StationDetails({ station, departures, serviceDate, scheduleTime, onSche
   const { groups, date } = departures;
   return (
     <>
-      <h2 className="detail-title" tabIndex={-1} ref={title}>{station.name}</h2>
+      <h2 className="detail-title" tabIndex={-1} ref={title} data-tour="stations">{station.name}</h2>
       <div className="detail-meta">
         {station.interchange && <span>Interchange</span>}
         {station.routeIds.map((id) => <LineBadge key={id} route={routesById.get(id)} />)}
       </div>
-      <h3 className="departures-title">Next departures</h3>
+      <h3 className="departures-title">Next departures <small>IST</small></h3>
       <details className="time-picker" key={station.id}>
         <summary>{scheduleTime ? `From ${scheduleTime} IST` : 'View another time'}</summary>
         <div className="time-picker-controls">
@@ -127,7 +127,7 @@ export default function NetworkPanel({
         </>
       ) : (
         <>
-          <div className="station-tools">
+          <div className="station-tools" data-tour="stations">
             <div className="panel-heading">
               <h2 tabIndex={-1} ref={title}>Stations</h2>
               {network && <span>{stations.length}</span>}
