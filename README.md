@@ -1,15 +1,22 @@
 # GTFS Metro Visualizer
 
-An interactive map of Hyderabad Metro built with React, Mapbox GL JS, and SQLite. Explore all three lines and 57 stations, inspect upcoming scheduled departures, or replay the timetable with directional train markers.
+An interactive station map of Hyderabad Metro built with React, Mapbox GL JS, and SQLite. Explore all three lines, search 57 stations, and look up scheduled departures by destination.
 
-![Hyderabad Metro map with red, green, and blue lines, station and train markers, and a timetable slider](docs/screenshots/hyderabad-metro.png)
+![Hyderabad Metro map with three colored lines, station rings, and a searchable station directory](docs/screenshots/hyderabad-metro.png)
 
-*Network overview with line filters, station search, and timetable replay.*
+*Network overview with line filters and station search.*
 
 <details>
 <summary>Ameerpet interchange and upcoming departures</summary>
 
-![Ameerpet station selected on the map with scheduled Red and Blue line departures by destination](docs/screenshots/train-positions.png)
+![Ameerpet station selected on the map with scheduled Red and Blue line departures by destination](docs/screenshots/station-departures.png)
+
+</details>
+
+<details>
+<summary>Help walkthrough</summary>
+
+![The walkthrough highlights the map and explains its station markers and camera controls](docs/screenshots/walkthrough.png)
 
 </details>
 
@@ -35,19 +42,23 @@ npm --prefix web run build
 npm --prefix web run lint
 ```
 
+## Explore the map
+
+Filter by line to focus a corridor. Select a station on the map or in the directory to see upcoming departures in IST. **View another time** lets you check the timetable for a different time of day.
+
+The walkthrough opens the first time the map finishes loading for a browser profile at the app's address. Use **Help** in the header to open it again.
+
 ## How it works
 
 1. **Import.** The Node.js importer streams nine GTFS CSV files into SQLite within a transaction and creates five indexes for trip, stop-time, route ID, and shape lookups.
 2. **Draw the network.** The browser loads the SQLite snapshot with sql.js (WebAssembly) and sends route shapes, route colors, and parent station locations to Mapbox. The station view uses platform schedules to group upcoming departures by line and destination.
-3. **Estimate train positions.** A SQL query joins trips, the service calendar, and consecutive stop times. The app interpolates positions along the route shape and rotates the markers to show direction. Current-time positions update every second, and replay advances through the timetable at 60× speed.
-
-The map and replay use Hyderabad time. Trips scheduled past midnight are associated with the service day when they started.
+3. **Look up departures.** SQLite joins platforms, stop times, trips, and the service calendar to find departures in Hyderabad time. Trips scheduled past midnight are associated with the service day when they started.
 
 ## Repository layout
 
 | Path | Purpose |
 | --- | --- |
-| [`web/`](web/) | React and Vite frontend, with the map lifecycle in `src/App.jsx` |
+| [`web/`](web/) | React and Vite frontend, with the app entry in `src/App.jsx` |
 | [`web/src/metro/`](web/src/metro/) | Network data, schedule queries, map layers, and controls |
 | [`web/public/gtfs.db`](web/public/gtfs.db) | SQLite snapshot served to the browser |
 | [`ingest/`](ingest/) | Node.js importer and SQLite schema |
