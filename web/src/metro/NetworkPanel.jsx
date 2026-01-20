@@ -92,18 +92,50 @@ function StationDetails({ station, departures, serviceDate, scheduleTime, onSche
   );
 }
 
+function TrainDetails({ train, network, title, onSelect }) {
+  if (!train) {
+    return (
+      <>
+        <h2 className="detail-title" tabIndex={-1} ref={title} data-tour="stations">Train details</h2>
+        <p className="panel-message">This train has no scheduled position at the selected time.</p>
+      </>
+    );
+  }
+  const { routeId, destination, nextStationId, arrivalTime } = train.properties;
+  const route = network.routesById.get(routeId);
+  const next = network.stationsById.get(nextStationId);
+  return (
+    <>
+      <h2 className="detail-title" tabIndex={-1} ref={title} data-tour="stations">Toward {destination}</h2>
+      <div className="detail-meta"><LineBadge route={route} /><span>{route.name} Line</span></div>
+      <dl className="train-details">
+        <div>
+          <dt>Next station</dt>
+          <dd>{next && <button type="button" onClick={() => onSelect(next.id, next.coordinates)}>{next.name}</button>}</dd>
+        </div>
+        <div>
+          <dt>Scheduled arrival</dt>
+          <dd>{clockLabel(arrivalTime)} IST{arrivalTime >= SECONDS_PER_DAY && ' · next day'}</dd>
+        </div>
+      </dl>
+    </>
+  );
+}
+
 export default function NetworkPanel({
-  network, routeId, stationId, departures, serviceDate, scheduleTime, onScheduleTime, onSelect, onClose,
+  network, routeId, stationId, trainId, train, departures, serviceDate, scheduleTime,
+  onScheduleTime, onSelect, onClose,
 }) {
   const [query, setQuery] = useState('');
   const title = useRef(null);
   const wasSelected = useRef(false);
   const station = network?.stationsById.get(stationId);
+  const selectionId = stationId ?? trainId;
 
   useEffect(() => {
-    if (stationId || wasSelected.current) title.current?.focus();
-    wasSelected.current = Boolean(stationId);
-  }, [stationId]);
+    if (selectionId || wasSelected.current) title.current?.focus();
+    wasSelected.current = Boolean(selectionId);
+  }, [selectionId]);
 
   const search = query.trim().toLowerCase();
   const stations = (network?.stations ?? []).filter((item) => (
@@ -112,7 +144,7 @@ export default function NetworkPanel({
 
   return (
     <aside className="network-panel" aria-label="Station directory">
-      {station ? (
+      {station || trainId ? (
         <>
           <button className="back-button" type="button" onClick={onClose}>
             <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -121,8 +153,10 @@ export default function NetworkPanel({
             All stations
           </button>
           <div className="panel-scroll detail-scroll">
-            <StationDetails station={station} departures={departures} serviceDate={serviceDate}
-              scheduleTime={scheduleTime} onScheduleTime={onScheduleTime} routesById={network.routesById} title={title} />
+            {station ? (
+              <StationDetails station={station} departures={departures} serviceDate={serviceDate}
+                scheduleTime={scheduleTime} onScheduleTime={onScheduleTime} routesById={network.routesById} title={title} />
+            ) : <TrainDetails train={train} network={network} title={title} onSelect={onSelect} />}
           </div>
         </>
       ) : (

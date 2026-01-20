@@ -1,10 +1,10 @@
 # GTFS Metro Visualizer
 
-An interactive station map of Hyderabad Metro built with React, Mapbox GL JS, and SQLite. Explore all three lines, search 57 stations, and look up scheduled departures by destination.
+An interactive station map of Hyderabad Metro built with React, Mapbox GL JS, and SQLite. Explore all three lines and 57 stations, view scheduled departures, and watch trains move through the timetable.
 
-![Hyderabad Metro map with three colored lines, station rings, and a searchable station directory](docs/screenshots/hyderabad-metro.png)
+![Hyderabad Metro map with three colored lines, directional trains, station search, and timetable replay](docs/screenshots/hyderabad-metro.png)
 
-*Network overview with line filters and station search.*
+*Network overview with directional trains, line filters, station search, and replay.*
 
 <details>
 <summary>Ameerpet interchange and upcoming departures</summary>
@@ -16,7 +16,7 @@ An interactive station map of Hyderabad Metro built with React, Mapbox GL JS, an
 <details>
 <summary>Help walkthrough</summary>
 
-![The walkthrough highlights the map and explains its station markers and camera controls](docs/screenshots/walkthrough.png)
+![The walkthrough highlights replay and explains the time slider, Now button, and train toggle](docs/screenshots/walkthrough.png)
 
 </details>
 
@@ -44,7 +44,9 @@ npm --prefix web run lint
 
 ## Explore the map
 
-Filter by line to focus a corridor. Select a station on the map or in the directory to see upcoming departures in IST. **View another time** lets you check the timetable for a different time of day.
+Filter by line to focus a corridor. Select a station to see upcoming departures in IST or a train to see its direction and next stop.
+
+Drag the timetable slider to jump to a time, use **Play** to replay at 60× speed, or select **Now** to return to the current time. **Show trains** is on by default and remembers your preference. Train positions are estimated from the published GTFS timetable. The clock only shows the date when the daily schedules differ. The bundled feed has distinct weekday, Saturday, and Sunday schedules.
 
 The walkthrough opens the first time the map finishes loading for a browser profile at the app's address. Use **Help** in the header to open it again.
 
@@ -52,7 +54,7 @@ The walkthrough opens the first time the map finishes loading for a browser prof
 
 1. **Import.** The Node.js importer streams nine GTFS CSV files into SQLite within a transaction and creates five indexes for trip, stop-time, route ID, and shape lookups.
 2. **Draw the network.** The browser loads the SQLite snapshot with sql.js (WebAssembly) and sends route shapes, route colors, and parent station locations to Mapbox. The station view uses platform schedules to group upcoming departures by line and destination.
-3. **Look up departures.** SQLite joins platforms, stop times, trips, and the service calendar to find departures in Hyderabad time. Trips scheduled past midnight are associated with the service day when they started.
+3. **Query the timetable.** SQLite joins platforms, stop times, trips, and the service calendar to find departures and active trains in Hyderabad time. The map interpolates estimated positions along route shapes. Trips scheduled past midnight use the service day when they started.
 
 ## Repository layout
 

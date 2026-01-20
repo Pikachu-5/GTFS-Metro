@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import { addMetroLayers, mapLayers, updateMetroFocus } from './layers.js';
+import { addMetroLayers, mapLayers, updateMetroFocus, updateTrains } from './layers.js';
 
 const mapboxToken = import.meta.env.VITE_MAPBOX_API_KEY?.trim();
-const hitLayers = [mapLayers.station, mapLayers.interchange,
+const hitLayers = [mapLayers.trains, mapLayers.station, mapLayers.interchange,
   mapLayers.majorLabels, mapLayers.localLabels];
 
 function fitNetwork(map, stations) {
@@ -21,7 +21,9 @@ function fitNetwork(map, stations) {
   });
 }
 
-export default function MetroMap({ network, routeId, stationId, target, onSelect, onReady, dataError }) {
+export default function MetroMap({
+  network, trains, showTrains, routeId, stationId, trainId, target, onSelect, onSelectTrain, onReady, dataError,
+}) {
   const container = useRef(null);
   const [map, setMap] = useState(null);
   const [error, setError] = useState('');
@@ -63,6 +65,10 @@ export default function MetroMap({ network, routeId, stationId, target, onSelect
         instance.on('click', (event) => {
           const { x, y } = event.point;
           const [feature] = instance.queryRenderedFeatures(event.point, { layers: hitLayers });
+          if (feature?.layer.id === mapLayers.trains) {
+            onSelectTrain(feature.properties.id);
+            return;
+          }
           const nearby = feature ?? instance.queryRenderedFeatures(
             [[x - 6, y - 6], [x + 6, y + 6]], { layers: [mapLayers.station, mapLayers.interchange] },
           )[0];
@@ -79,11 +85,15 @@ export default function MetroMap({ network, routeId, stationId, target, onSelect
       observer.disconnect();
       instance.remove();
     };
-  }, [network, onSelect, onReady]);
+  }, [network, onSelect, onSelectTrain, onReady]);
 
   useEffect(() => {
-    if (map) updateMetroFocus(map, routeId, stationId);
-  }, [map, routeId, stationId]);
+    if (map) updateMetroFocus(map, routeId, stationId, trainId);
+  }, [map, routeId, stationId, trainId]);
+
+  useEffect(() => {
+    if (map) updateTrains(map, trains, showTrains);
+  }, [map, trains, showTrains]);
 
   useEffect(() => {
     if (!map || !target) return;
@@ -114,6 +124,7 @@ export default function MetroMap({ network, routeId, stationId, target, onSelect
           <div className="map-key" aria-label="Map legend">
             <span><i className="key-station" /> Station</span>
             <span><i className="key-station key-interchange" /> Interchange</span>
+            {showTrains && <span><i className="key-train" /> Train</span>}
           </div>
         </>
       )}

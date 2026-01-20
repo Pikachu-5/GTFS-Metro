@@ -184,6 +184,7 @@ h1, h2, h3, p { margin: 0; }
 .map-key span { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; }
 .key-station { width: 8px; height: 8px; border: 1px solid currentColor; border-radius: 50%; }
 .key-interchange { outline: 1px solid currentColor; outline-offset: 2px; }
+.key-train { width: 7px; height: 12px; border: 1px solid currentColor; border-radius: 4px 4px 2px 2px; background: var(--accent); }
 
 .station-tools { padding: 13px 14px 10px; border-bottom: 1px solid var(--rule); }
 .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
@@ -307,6 +308,19 @@ h1, h2, h3, p { margin: 0; }
   text-align: center;
 }
 .departure-times sup { margin-left: 1px; font-size: 0.58rem; }
+.train-details { margin: 18px 0 0; }
+.train-details > div { padding: 10px 0; border-top: 1px solid var(--rule); }
+.train-details dt { color: var(--muted); font-size: 0.76rem; }
+.train-details dd { margin: 4px 0 0; font-size: 0.9rem; font-weight: 700; }
+.train-details button {
+  padding: 4px 0;
+  border: 0;
+  color: var(--accent);
+  background: transparent;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 @media (max-width: 950px) {
   .workspace { grid-template-columns: minmax(0, 1fr) 272px; gap: 12px; padding: 14px; }

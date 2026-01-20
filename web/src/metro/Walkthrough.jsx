@@ -13,6 +13,11 @@ const steps = [
     description: 'Select a station ring to see its timetable. Double rings mark interchanges. Use the map controls to zoom or reset the view.',
   },
   {
+    anchor: 'timetable',
+    title: 'Watch the timetable',
+    description: 'Drag the time slider or play the schedule at 60×. Select Now to return to the current time, or turn off Show trains to keep just the stations and lines.',
+  },
+  {
     anchor: 'stations',
     title: 'Look up departures',
     description: 'Find a station by name, then see upcoming departures by destination. Use “View another time” to check a different time in IST.',

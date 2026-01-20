@@ -1,28 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { openGtfsDatabase } from './metro/database.js';
-import { loadNetwork } from './metro/network.js';
-import { getLiveClock, getStationDepartures, secondsFromTime } from './metro/schedule.js';
+import { featureCollection, loadNetwork } from './metro/network.js';
+import { clockLabel, getStationDepartures, getTrainPositions, secondsFromTime } from './metro/schedule.js';
+import { useTimetable } from './metro/useTimetable.js';
 import MetroMap from './metro/MetroMap.jsx';
 import NetworkPanel, { LinePicker } from './metro/NetworkPanel.jsx';
+import Timetable from './metro/Timetable.jsx';
 import Walkthrough from './metro/Walkthrough.jsx';
 
 const walkthroughKey = 'gtfs-metro.walkthrough.v1';
+const trainVisibilityKey = 'gtfs-metro.show-trains';
+const noTrains = featureCollection([]);
 
-function hasSeenWalkthrough() {
+function readPreference(key) {
   for (const storage of ['localStorage', 'sessionStorage']) {
     try {
-      if (window[storage].getItem(walkthroughKey)) return true;
+      const value = window[storage].getItem(key);
+      if (value !== null) return value;
     } catch {
       // Another storage scope may still be available.
     }
   }
-  return false;
+  return null;
 }
 
-function rememberWalkthrough() {
+function savePreference(key, value) {
   for (const storage of ['localStorage', 'sessionStorage']) {
     try {
-      window[storage].setItem(walkthroughKey, 'shown');
+      window[storage].setItem(key, value);
       return;
     } catch {
       // Try session storage when persistent storage is unavailable.
@@ -30,20 +35,23 @@ function rememberWalkthrough() {
   }
 }
 
+function rememberWalkthrough() {
+  savePreference(walkthroughKey, 'shown');
+}
+
 export default function App() {
   const [network, setNetwork] = useState(null);
   const [error, setError] = useState('');
   const [routeId, setRouteId] = useState(null);
   const [stationId, setStationId] = useState(null);
+  const [trainId, setTrainId] = useState(null);
   const [target, setTarget] = useState(null);
-  const [now, setNow] = useState(() => new Date());
-  const [scheduleTime, setScheduleTime] = useState('');
+  const [showTrains, setShowTrains] = useState(() => readPreference(trainVisibilityKey) !== 'off');
   const [showTour, setShowTour] = useState(false);
   const helpButton = useRef(null);
-  const clock = scheduleTime
-    ? { ...getLiveClock(now, null), seconds: secondsFromTime(`${scheduleTime}:00`) }
-    : getLiveClock(now, network);
-  const { date, seconds } = clock;
+  const timetable = useTimetable(network);
+  const { date, seconds } = timetable.clock;
+  const scheduleTime = timetable.mode === 'now' ? '' : clockLabel(seconds);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -70,33 +78,45 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!stationId || scheduleTime) return;
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, [stationId, scheduleTime]);
-
+  const trains = useMemo(() => network && showTrains
+    ? getTrainPositions(network, { date, seconds }) : noTrains,
+    [network, showTrains, date, seconds]);
   const departures = useMemo(() => network && stationId
     ? getStationDepartures(network, stationId, { date, seconds }) : null,
     [network, stationId, date, seconds]);
   const select = useCallback((id, coordinates) => {
     setStationId(id);
-    setNow(new Date());
+    setTrainId(null);
     if (coordinates) setTarget(coordinates);
   }, []);
 
+  const selectTrain = useCallback((id) => {
+    setTrainId(id);
+    setStationId(null);
+  }, []);
+
+  const selectedTrain = showTrains && trainId
+    ? trains.features.find(({ properties }) => properties.id === trainId) : null;
+
   const showFirstTour = useCallback(() => {
-    if (!hasSeenWalkthrough()) setShowTour(true);
+    if (!readPreference(walkthroughKey)) setShowTour(true);
   }, []);
 
   function changeRoute(id) {
     setRouteId(id);
     setStationId(null);
+    setTrainId(null);
   }
 
   function changeScheduleTime(value) {
-    setNow(new Date());
-    setScheduleTime(value);
+    if (value) timetable.seekStationTime(secondsFromTime(`${value}:00`));
+    else timetable.goToNow();
+  }
+
+  function changeTrainVisibility(visible) {
+    setShowTrains(visible);
+    if (!visible) setTrainId(null);
+    savePreference(trainVisibilityKey, visible ? 'on' : 'off');
   }
 
   return (
@@ -126,12 +146,18 @@ export default function App() {
       <main className="workspace">
         <section className="map-workspace" aria-label="Hyderabad Metro map">
           <LinePicker routes={network?.routes ?? []} routeId={routeId} onChange={changeRoute} />
-          <MetroMap network={network} routeId={routeId} stationId={stationId}
-            target={target} onSelect={select} onReady={showFirstTour} dataError={error} />
+          <MetroMap network={network} trains={trains} showTrains={showTrains}
+            routeId={selectedTrain?.properties.routeId ?? routeId}
+            stationId={stationId} trainId={showTrains ? trainId : null}
+            target={target} onSelect={select} onSelectTrain={selectTrain} onReady={showFirstTour} dataError={error} />
+          <Timetable timetable={timetable} showDate={network?.showScheduleDate}
+            showTrains={showTrains} onShowTrains={changeTrainVisibility} disabled={!network} />
         </section>
         <NetworkPanel network={network} routeId={routeId} stationId={stationId}
+          trainId={showTrains ? trainId : null} train={selectedTrain}
           departures={departures} serviceDate={date} scheduleTime={scheduleTime}
-          onScheduleTime={changeScheduleTime} onSelect={select} onClose={() => setStationId(null)} />
+          onScheduleTime={changeScheduleTime} onSelect={select}
+          onClose={() => { setStationId(null); setTrainId(null); }} />
       </main>
       {showTour && (
         <Walkthrough helpButton={helpButton} onShow={rememberWalkthrough} onClose={() => setShowTour(false)} />

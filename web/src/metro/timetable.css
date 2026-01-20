@@ -1,0 +1,124 @@
+.timeline {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 15px;
+  min-height: 84px;
+  padding: 9px 13px;
+  border-top: 1px solid var(--rule);
+}
+.timeline-clock { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.replay-toggle {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: var(--ink);
+  color: var(--surface);
+}
+.replay-toggle:hover:not(:disabled) { background: var(--accent); }
+.play-icon {
+  width: 0; height: 0; margin-left: 3px;
+  border-left: 11px solid currentColor;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+}
+.pause-icon { width: 11px; height: 14px; border-inline: 3px solid currentColor; }
+.clock-time, .clock-date { display: block; white-space: nowrap; }
+.clock-time { font-size: 1.41rem; line-height: 1.1; font-weight: 750; font-variant-numeric: tabular-nums; }
+.clock-time small { font-size: 0.63rem; color: var(--muted); }
+.clock-date { color: var(--muted); font-size: 0.7rem; margin-top: 3px; }
+.timeline-label, .timeline-ticks { display: flex; justify-content: space-between; gap: 7px; }
+.timeline-label { font-size: 0.75rem; }
+.timeline-label label { font-weight: 750; }
+.timeline-label span, .timeline-ticks { color: var(--muted); }
+.timeline-ticks { font-size: 0.65rem; font-variant-numeric: tabular-nums; }
+.timeline input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 23px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.timeline input[type='range']::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 4px;
+  background: linear-gradient(to right, var(--accent) 0 var(--progress), var(--rule) var(--progress) 100%);
+}
+.timeline input[type='range']::-moz-range-track { height: 4px; border-radius: 4px; background: var(--rule); }
+.timeline input[type='range']::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--accent); }
+.timeline input[type='range']::-webkit-slider-thumb {
+  appearance: none; width: 15px; height: 15px; margin-top: -5.5px;
+  border: 2px solid var(--surface); border-radius: 50%; background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.timeline input[type='range']::-moz-range-thumb {
+  width: 13px; height: 13px; border: 2px solid var(--surface);
+  border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+}
+.now-button {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 40px; padding: 0 11px;
+  border: 1px solid var(--rule); border-radius: 6px;
+  color: var(--ink); background: transparent; font-size: 0.77rem; font-weight: 750;
+}
+.now-button[aria-pressed='true'], .now-button:hover:not(:disabled) { background: var(--selected); }
+.timeline-controls { display: flex; align-items: center; gap: 12px; }
+.train-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.train-toggle input {
+  appearance: none;
+  width: 32px;
+  height: 19px;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid var(--muted);
+  border-radius: 12px;
+  background: var(--selected);
+  cursor: pointer;
+}
+.train-toggle input::after {
+  display: block;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  background: var(--surface);
+  content: '';
+}
+.train-toggle input:checked { border-color: var(--accent); background: var(--accent); }
+.train-toggle input:checked::after { transform: translateX(13px); border-color: var(--surface); }
+.train-toggle input:disabled { opacity: 0.55; cursor: default; }
+.train-toggle:has(input:disabled) { cursor: default; }
+
+
+@media (max-width: 920px) {
+  .timeline { gap: 8px 10px; }
+  .timeline-clock { gap: 7px; }
+  .timeline-controls { gap: 7px; }
+}
+
+@media (max-width: 790px) {
+  .timeline { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 9px; }
+  .timeline-clock { grid-column: 1; grid-row: 1; }
+  .timeline-seek { grid-column: 1 / -1; grid-row: 2; }
+  .timeline-controls { grid-column: 2; grid-row: 1; }
+  .clock-time { font-size: 1.15rem; }
+  .replay-toggle { width: 38px; height: 38px; flex-basis: 38px; }
+  .now-button { min-height: 36px; padding-inline: 8px; }
+}
