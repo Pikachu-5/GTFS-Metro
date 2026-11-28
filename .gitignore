@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.log
+.npm-cache/
+.playwright-cli/
+.env
+.env.*
+!.env.example
+*.db-journal
+*.db-shm
+*.db-wal
+web/public/.gtfs-build-*/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

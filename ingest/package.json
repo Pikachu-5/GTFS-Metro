@@ -1,14 +1,11 @@
 {
   "type": "module",
-  "name": "scripts",
+  "name": "gtfs-metro-ingest",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build-db": "node build-db.js"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "dependencies": {
     "csv-parse": "^6.1.0",
