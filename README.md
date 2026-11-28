@@ -2,21 +2,21 @@
 
 An interactive station map of Hyderabad Metro built with React, Mapbox GL JS, and SQLite. Explore all three lines and 57 stations, view scheduled departures, and watch trains move through the timetable.
 
-![Hyderabad Metro map with three colored lines, directional trains, station search, and timetable replay](docs/screenshots/hyderabad-metro.png)
+![Hyderabad Metro map with three colored lines, directional trains, station search, and timetable replay](docs/screenshots/hyderabad-metro-redacted.png)
 
 *Network overview with directional trains, line filters, station search, and replay.*
 
 <details>
 <summary>Ameerpet interchange and upcoming departures</summary>
 
-![Ameerpet station selected on the map with scheduled Red and Blue line departures by destination](docs/screenshots/station-departures.png)
+![Ameerpet station selected on the map with scheduled Red and Blue line departures by destination](docs/screenshots/station-departures-redacted.png)
 
 </details>
 
 <details>
 <summary>Help walkthrough</summary>
 
-![The walkthrough highlights replay and explains the time slider, Now button, and train toggle](docs/screenshots/walkthrough.png)
+![The walkthrough highlights replay and explains the time slider, Now button, and train toggle](docs/screenshots/walkthrough-redacted.png)
 
 </details>
 
